@@ -1,0 +1,8 @@
+expense_id,date,category,amount,description
+E001,2026-10-01,Software,90.00,E-commerce and email tools
+E002,2026-10-05,Packaging,120.00,Boxes and labels
+E003,2026-10-15,Contractor,180.00,Product photography
+E004,2026-11-01,Software,90.00,E-commerce and email tools
+E005,2026-11-05,Packaging,175.00,Premium packaging order
+E006,2026-11-12,Contractor,260.00,Campaign creative production
+

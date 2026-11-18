@@ -1,0 +1,8 @@
+product_id,name,category,cost_price,current_stock
+P001,Essential T-Shirt,Tops,8.00,82
+P002,Classic Hoodie,Tops,24.00,34
+P003,Everyday Jeans,Bottoms,28.00,27
+P004,Winter Jacket,Outerwear,52.00,58
+P005,Canvas Cap,Accessories,6.00,76
+P006,Running Shorts,Bottoms,12.00,41
+

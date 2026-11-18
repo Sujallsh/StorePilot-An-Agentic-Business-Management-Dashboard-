@@ -1,0 +1,8 @@
+return_id,order_id,product_id,date,reason,refund_amount
+R001,O1003,P003,2026-10-12,Size too small,72.00
+R002,O1005,P005,2026-10-22,Changed mind,22.00
+R003,O2004,P004,2026-11-11,Size guide inaccurate,102.40
+R004,O2008,P002,2026-11-17,Color different from photo,48.00
+R005,O2009,P003,2026-11-18,Size too small,64.80
+R006,O2004,P004,2026-11-18,Size guide inaccurate,102.40
+
