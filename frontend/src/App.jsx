@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertTriangle,
   ArrowDownRight,
@@ -6,9 +6,9 @@ import {
   BarChart3,
   Bot,
   Boxes,
-  ChevronRight,
   CircleDollarSign,
   Download,
+  Ellipsis,
   LayoutDashboard,
   LoaderCircle,
   Menu,
@@ -25,7 +25,6 @@ import {
   Area,
   AreaChart,
   CartesianGrid,
-  Cell,
   Pie,
   PieChart,
   ResponsiveContainer,
@@ -88,7 +87,7 @@ function Sidebar({ open, onClose }) {
           <Sparkles size={20} />
           <strong>Store health</strong>
           <span>3 issues need your attention this month.</span>
-          <button>Review insights <ChevronRight size={15} /></button>
+          <button>Review insights</button>
         </div>
 
         <div className="profile-row">
@@ -136,7 +135,7 @@ function InsightCard({ insight, rank }) {
         <p>{insight.explanation}</p>
         <div className="recommendation"><Sparkles size={15} /><span>{insight.recommendation}</span></div>
       </div>
-      <button className="icon-button" aria-label={`Open ${insight.title}`}><ChevronRight size={19} /></button>
+      <button className="icon-button" aria-label={`More details about ${insight.title}`}><Ellipsis size={19} /></button>
     </article>
   )
 }
@@ -151,6 +150,16 @@ function ManagerPanel({ open, onClose, dashboard }) {
     },
   ])
   const [sending, setSending] = useState(false)
+  const [suggestions, setSuggestions] = useState([
+    'Why did profit change?',
+    'Which product is weakest?',
+  ])
+  const [activeModel, setActiveModel] = useState('Business data connected')
+  const messagesEndRef = useRef(null)
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
+  }, [messages, sending])
 
   async function ask(questionText) {
     const cleanQuestion = questionText.trim()
@@ -174,6 +183,8 @@ function ManagerPanel({ open, onClose, dashboard }) {
         model: result.model,
         warning: result.warning,
       }])
+      if (result.suggested_questions?.length) setSuggestions(result.suggested_questions.slice(0, 3))
+      setActiveModel(result.mode === 'openrouter' && result.model ? result.model : 'Local business analysis')
     } catch (error) {
       setMessages((current) => [...current, { role: 'assistant', text: 'I could not reach the analysis service. Check that the StorePilot API is running.', evidence: [] }])
     } finally {
@@ -185,7 +196,7 @@ function ManagerPanel({ open, onClose, dashboard }) {
     <aside className={`manager-panel ${open ? 'manager-open' : ''}`} aria-label="StorePilot AI manager">
       <div className="manager-header">
         <div className="manager-avatar"><Bot size={20} /></div>
-        <div><strong>StorePilot Manager</strong><span><i /> Connected to business data</span></div>
+        <div><strong>StorePilot Manager</strong><span><i /> {activeModel}</span></div>
         <button className="icon-button" onClick={onClose} aria-label="Close AI manager"><X size={19} /></button>
       </div>
       <div className="messages">
@@ -194,7 +205,7 @@ function ManagerPanel({ open, onClose, dashboard }) {
             <p>{message.text}</p>
             {message.mode && (
               <span className={`response-mode ${message.mode}`}>
-                {message.mode === 'huggingface' ? `AI response · ${message.model}` : 'Local analysis'}
+                {message.mode === 'openrouter' ? `OpenRouter AI · ${message.model}` : 'Local analysis'}
               </span>
             )}
             {message.warning && <div className="manager-warning"><AlertTriangle size={14} />{message.warning}</div>}
@@ -206,9 +217,10 @@ function ManagerPanel({ open, onClose, dashboard }) {
           </div>
         ))}
         {sending && <div className="message assistant typing"><LoaderCircle size={17} className="spin" /> Investigating your data…</div>}
+        <div ref={messagesEndRef} />
       </div>
       <div className="suggestions">
-        {['Why did profit change?', 'Which product is weakest?'].map((text) => (
+        {suggestions.map((text) => (
           <button key={text} onClick={() => ask(text)}>{text}</button>
         ))}
       </div>
@@ -279,7 +291,7 @@ function App() {
               <h2>Your sales are growing, but profit is under pressure.</h2>
               <p>StorePilot found {dashboard.insights.length} issues that deserve attention. Marketing and product returns have the largest impact.</p>
             </div>
-            <button onClick={() => setManagerOpen(true)}>Discuss with StorePilot <ChevronRight size={17} /></button>
+            <button onClick={() => setManagerOpen(true)}>Discuss with StorePilot</button>
           </section>
 
           <section className="metric-grid" aria-label="Key performance indicators">
@@ -290,7 +302,7 @@ function App() {
             <article className="panel revenue-panel">
               <div className="panel-heading">
                 <div><span>Performance</span><h2>Revenue trend</h2></div>
-                <button className="text-button">This month <ChevronRight size={15} /></button>
+                <button className="text-button">This month</button>
               </div>
               <div className="chart-area">
                 <ResponsiveContainer width="100%" height="100%">
@@ -317,9 +329,15 @@ function App() {
                 <div className="donut-wrap">
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
-                      <Pie data={dashboard.expense_breakdown} dataKey="value" nameKey="name" innerRadius={55} outerRadius={76} paddingAngle={4} stroke="none">
-                        {dashboard.expense_breakdown.map((item, index) => <Cell key={item.name} fill={pieColors[index]} />)}
-                      </Pie>
+                      <Pie
+                        data={dashboard.expense_breakdown.map((item, index) => ({ ...item, fill: pieColors[index] }))}
+                        dataKey="value"
+                        nameKey="name"
+                        innerRadius={55}
+                        outerRadius={76}
+                        paddingAngle={4}
+                        stroke="none"
+                      />
                       <Tooltip formatter={(value) => formatMoney(value)} />
                     </PieChart>
                   </ResponsiveContainer>
@@ -338,7 +356,7 @@ function App() {
             <article className="panel insights-panel">
               <div className="panel-heading">
                 <div><span>Loss detector</span><h2>What needs attention</h2></div>
-                <button className="text-button">View all <ChevronRight size={15} /></button>
+                <button className="text-button">View all</button>
               </div>
               <div className="insights-list">
                 {dashboard.insights.slice(0, 3).map((insight, index) => <InsightCard key={insight.id} insight={insight} rank={index + 1} />)}

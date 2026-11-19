@@ -2,7 +2,9 @@
 
 **StorePilot: An Agentic Business Management Dashboard** helps small e-commerce owners understand performance, detect profit leaks and prioritize improvements.
 
-StorePilot combines deterministic business calculations with `LiquidAI/LFM3-1.7B` through Hugging Face Inference Providers. The model explains calculated evidence and answers the owner's specific question; Python performs all financial calculations.
+StorePilot combines deterministic business calculations with `google/gemma-4-26b-a4b-it:free` through OpenRouter. The model explains calculated evidence and answers the owner's specific question; Python performs all financial calculations.
+
+The dashboard frontend uses Astro with a React client island, preserving the interactive analytics experience while providing a standard, maintainable project structure.
 
 ## Current features
 
@@ -11,7 +13,7 @@ StorePilot combines deterministic business calculations with `LiquidAI/LFM3-1.7B
 - Product-level revenue, margin and stock analysis
 - Detection of marketing overspend, costly returns and weak product margins
 - Manager Q&A backed by calculated evidence
-- Hugging Face response generation with an explicit local fallback
+- OpenRouter response generation with an explicit local fallback
 - Fictional clothing-store dataset for repeatable demonstrations
 - FastAPI documentation at `http://localhost:8000/docs`
 
@@ -28,7 +30,10 @@ StorePilot/
 │   ├── tests/
 │   └── requirements.txt
 └── frontend/
+    ├── astro.config.mjs
     ├── src/
+    │   ├── layouts/DashboardLayout.astro
+    │   ├── pages/index.astro
     │   ├── App.jsx
     │   └── styles.css
     └── package.json
@@ -60,16 +65,19 @@ cd C:\Users\sujal\AfnaiProjects\StorePilot\backend
 .\.venv\Scripts\python -m unittest discover -s tests -v
 
 cd ..\frontend
+npm run check
 npm run build
 ```
 
-## Configure Hugging Face
+## Configure OpenRouter
 
 Copy `.env.example` to `.env`, then place your private token in `.env`:
 
 ```env
-STOREPILOT_MODEL=LiquidAI/LFM3-1.7B
-HF_TOKEN=your_private_token
+STOREPILOT_PROVIDER=openrouter
+STOREPILOT_MODEL=google/gemma-4-26b-a4b-it:free
+STOREPILOT_FALLBACK_MODEL=openrouter/free
+OPENROUTER_API_KEY=your_private_key
 ```
 
 Never commit `.env`. The repository already ignores it.

@@ -52,7 +52,7 @@ class ManagerAnswer(BaseModel):
     answer: str
     evidence: list[Evidence]
     suggested_questions: list[str]
-    mode: Literal["huggingface", "deterministic"] = "deterministic"
+    mode: Literal["openrouter", "deterministic"] = "deterministic"
     model: str | None = None
     warning: str | None = None
 
@@ -60,5 +60,5 @@ class ManagerAnswer(BaseModel):
 class AgentStatus(BaseModel):
     configured: bool
     model: str
-    provider: str = "Hugging Face"
+    provider: str = "OpenRouter"
 

@@ -4,8 +4,8 @@ import json
 import os
 from typing import Any
 
+import httpx
 from dotenv import load_dotenv
-from huggingface_hub import InferenceClient
 
 from app.models import Evidence, ManagerAnswer
 from app.services.analytics import BusinessAnalytics
@@ -14,20 +14,23 @@ from app.services.analytics import BusinessAnalytics
 load_dotenv()
 
 
-DEFAULT_MODEL = "LiquidAI/LFM3-1.7B"
+DEFAULT_MODEL = "google/gemma-4-26b-a4b-it:free"
+DEFAULT_FALLBACK_MODEL = "openrouter/free"
+OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 
 
 class StorePilotAgent:
-    """Hugging Face response layer grounded in deterministic business analytics."""
+    """OpenRouter response layer grounded in deterministic business analytics."""
 
     def __init__(self, analytics: BusinessAnalytics | None = None) -> None:
         self.analytics = analytics or BusinessAnalytics()
         self.model = os.getenv("STOREPILOT_MODEL", DEFAULT_MODEL).strip()
-        self.token = os.getenv("HF_TOKEN", "").strip()
+        self.fallback_model = os.getenv("STOREPILOT_FALLBACK_MODEL", DEFAULT_FALLBACK_MODEL).strip()
+        self.api_key = os.getenv("OPENROUTER_API_KEY", "").strip()
 
     @property
     def configured(self) -> bool:
-        return bool(self.token and not self.token.startswith("replace_"))
+        return bool(self.api_key and not self.api_key.startswith("replace_"))
 
     def _business_context(self) -> dict[str, Any]:
         dashboard = self.analytics.dashboard()
@@ -74,11 +77,10 @@ class StorePilotAgent:
     def answer(self, question: str) -> ManagerAnswer:
         if not self.configured:
             fallback = self.analytics.answer_question(question)
-            fallback.warning = "Hugging Face is not configured. Add HF_TOKEN to backend/.env and restart the API."
+            fallback.warning = "OpenRouter is not configured. Add OPENROUTER_API_KEY to backend/.env and restart the API."
             return fallback
 
         context = self._business_context()
-        client = InferenceClient(model=self.model, token=self.token)
         messages = [
             {
                 "role": "system",
@@ -87,7 +89,8 @@ class StorePilotAgent:
                     "Answer the owner's exact question using only the supplied business data. Do not invent numbers. "
                     "State the main conclusion first, cite the relevant figures, explain the likely cause, and give at most "
                     "three practical actions. If the data cannot answer the question, say which information is missing. "
-                    "Keep the answer under 180 words. This is operational decision support, not accounting or investment advice."
+                    "Keep the answer under 180 words. Use clean plain text with short paragraphs; do not use Markdown headings, "
+                    "bold markers, tables, or bullet symbols. This is operational decision support, not accounting or investment advice."
                 ),
             },
             {
@@ -99,35 +102,52 @@ class StorePilotAgent:
             },
         ]
 
+        request_body = {
+            "models": [self.model, self.fallback_model],
+            "messages": messages,
+            "max_tokens": 500,
+            "temperature": 0.2,
+        }
+        headers = {
+            "Authorization": f"Bearer {self.api_key}",
+            "Content-Type": "application/json",
+            "HTTP-Referer": "http://localhost:5173",
+            "X-Title": "StorePilot",
+        }
+
         try:
-            response = client.chat_completion(
-                messages=messages,
-                max_tokens=350,
-                temperature=0.2,
-            )
-            content = response.choices[0].message.content
+            with httpx.Client(timeout=60.0) as client:
+                response = client.post(OPENROUTER_URL, headers=headers, json=request_body)
+                response.raise_for_status()
+                payload = response.json()
+            content = payload["choices"][0]["message"]["content"]
             if not content or not content.strip():
                 raise RuntimeError("The model returned an empty response")
+            content = content.replace("**", "").replace("### ", "").strip()
             return ManagerAnswer(
-                answer=content.strip(),
+                answer=content,
                 evidence=self._evidence(),
                 suggested_questions=[
                     "Why did profit fall while revenue increased?",
                     "Which product should I investigate first?",
                     "How can I reduce costs without hurting sales?",
                 ],
-                mode="huggingface",
-                model=self.model,
+                mode="openrouter",
+                model=payload.get("model", self.model),
             )
         except Exception as error:
             fallback = self.analytics.answer_question(question)
             fallback.model = self.model
-            error_text = str(error).lower()
-            if "402" in error_text or "payment required" in error_text or "pre-paid credits" in error_text:
-                fallback.warning = "Hugging Face requires inference credits for this account, so StorePilot used local analysis."
-            elif "model_not_supported" in error_text or "not supported by any provider" in error_text:
-                fallback.warning = "The selected model is not available through your enabled Hugging Face providers, so StorePilot used local analysis."
+            status_code = error.response.status_code if isinstance(error, httpx.HTTPStatusError) else None
+            if status_code == 401:
+                fallback.warning = "OpenRouter rejected the API key. Check OPENROUTER_API_KEY and restart the API."
+            elif status_code == 402:
+                fallback.warning = "OpenRouter requires credits or a valid free-model route, so StorePilot used local analysis."
+            elif status_code == 429:
+                fallback.warning = "The free OpenRouter model is currently rate limited. StorePilot used local analysis; try again shortly."
+            elif status_code == 404:
+                fallback.warning = "The selected OpenRouter model is unavailable. StorePilot used local analysis."
             else:
-                fallback.warning = f"Hugging Face could not answer, so StorePilot used local analysis: {type(error).__name__}."
+                fallback.warning = f"OpenRouter could not answer, so StorePilot used local analysis: {type(error).__name__}."
             return fallback
 

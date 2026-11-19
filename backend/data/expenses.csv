@@ -1,8 +1,9 @@
 expense_id,date,category,amount,description
-E001,2026-10-01,Software,90.00,E-commerce and email tools
-E002,2026-10-05,Packaging,120.00,Boxes and labels
-E003,2026-10-15,Contractor,180.00,Product photography
-E004,2026-11-01,Software,90.00,E-commerce and email tools
-E005,2026-11-05,Packaging,175.00,Premium packaging order
-E006,2026-11-12,Contractor,260.00,Campaign creative production
-
+E001,2026-10-01,Software,145,Store platform email and accounting tools
+E002,2026-10-06,Packaging,285,Boxes mailers labels and tissue paper
+E003,2026-10-14,Storage,320,Shared stockroom rental
+E004,2026-10-22,Contractor,260,Product photography and listing updates
+E005,2026-11-01,Software,145,Store platform email and accounting tools
+E006,2026-11-07,Packaging,310,Boxes mailers labels and tissue paper
+E007,2026-11-14,Storage,320,Shared stockroom rental
+E008,2026-11-21,Contractor,285,Holiday product photography and design

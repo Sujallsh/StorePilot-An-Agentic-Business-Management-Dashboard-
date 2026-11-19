@@ -13,11 +13,11 @@ class BusinessAnalyticsTests(unittest.TestCase):
 
     def test_revenue_is_calculated_from_orders(self) -> None:
         metrics = self.analytics.period_metrics("2026-11")
-        self.assertAlmostEqual(metrics.revenue, 1749.0)
+        self.assertAlmostEqual(metrics.revenue, 8187.75)
 
-    def test_detects_known_loss_scenarios(self) -> None:
+    def test_detects_known_operational_risks(self) -> None:
         insight_ids = {item.id for item in self.analytics.insights("2026-11", "2026-10")}
-        self.assertTrue({"marketing-spend", "returns", "low-margin"}.issubset(insight_ids))
+        self.assertTrue({"marketing-spend", "returns", "dead-stock"}.issubset(insight_ids))
 
     def test_manager_answer_contains_evidence(self) -> None:
         response = self.analytics.answer_question("Where are we losing money?")
