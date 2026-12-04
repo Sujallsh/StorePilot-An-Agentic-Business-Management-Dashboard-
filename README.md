@@ -8,11 +8,7 @@ StorePilot helps small online retailers understand where their profit goes. It t
 
 ## Dashboard preview
 
-> **Screenshot placeholder** · Dashboard overview showing the KPI cards, revenue trend, and prioritized insights.
-
-<!-- Add the screenshot at docs/screenshots/dashboard.png, then replace the placeholder above with this image:
-![StorePilot dashboard showing KPI cards, the revenue trend, and prioritized business insights](docs/screenshots/dashboard.png)
--->
+![StorePilot dashboard interface](docs/screenshots/dashboard.png)
 
 ## What you can do
 
