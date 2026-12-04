@@ -1,91 +1,74 @@
 # StorePilot
 
-**StorePilot: An Agentic Business Management Dashboard** helps small e-commerce owners understand performance, detect profit leaks and prioritize improvements.
+**An e-commerce analytics dashboard with an AI-assisted business manager.**
 
-StorePilot combines deterministic business calculations with `google/gemma-4-26b-a4b-it:free` through OpenRouter. The model explains calculated evidence and answers the owner's specific question; Python performs all financial calculations.
+StorePilot helps small online retailers understand where their profit goes. It turns a fictional clothing store’s orders, products, expenses, marketing spend, and returns into a dashboard that answers questions like “Why did profit fall while revenue increased?”
 
-The dashboard frontend uses Astro with a React client island, preserving the interactive analytics experience while providing a standard, maintainable project structure.
+**Stack:** Astro · React · Recharts · Python · FastAPI · Pydantic · OpenRouter
 
-## Current features
+## Dashboard preview
 
-- Revenue, profit, margin and expense KPIs
-- Revenue trend and expense breakdown
-- Product-level revenue, margin and stock analysis
-- Detection of marketing overspend, costly returns and weak product margins
-- Manager Q&A backed by calculated evidence
-- OpenRouter response generation with an explicit local fallback
-- Fictional clothing-store dataset for repeatable demonstrations
-- FastAPI documentation at `http://localhost:8000/docs`
+> **Screenshot placeholder** · Dashboard overview showing the KPI cards, revenue trend, and prioritized insights.
 
-## Project structure
+<!-- Add the screenshot at docs/screenshots/dashboard.png, then replace the placeholder above with this image:
+![StorePilot dashboard showing KPI cards, the revenue trend, and prioritized business insights](docs/screenshots/dashboard.png)
+-->
 
-```text
-StorePilot/
-├── backend/
-│   ├── app/
-│   │   ├── main.py
-│   │   ├── models.py
-│   │   └── services/analytics.py
-│   ├── data/
-│   ├── tests/
-│   └── requirements.txt
-└── frontend/
-    ├── astro.config.mjs
-    ├── src/
-    │   ├── layouts/DashboardLayout.astro
-    │   ├── pages/index.astro
-    │   ├── App.jsx
-    │   └── styles.css
-    └── package.json
-```
+## What you can do
 
-## Run the backend
+- **Track performance.** Compare revenue, net profit, profit margin, and expenses across reporting periods.
+- **Investigate profit leaks.** Review evidence and estimated impact for issues such as marketing overspend, expensive returns, and low product margins.
+- **Inspect products.** Compare revenue, profit, margin, units sold, and stock at the product level.
+- **Ask a business question.** Get a plain-language explanation alongside evidence and suggested follow-ups. The dashboard and local Q&A work with the included data and require no API key.
+
+## How it works
+
+1. **Calculate.** The [Python analytics engine](backend/app/services/analytics.py) reads the bundled CSVs, calculates KPIs, and identifies issues using explicit business rules.
+2. **Serve and visualize.** [FastAPI](backend/app/main.py) exposes typed dashboard and Q&A endpoints. The [React dashboard](frontend/src/App.jsx) runs inside an Astro page and renders charts with Recharts.
+3. **Explain.** The [Q&A service](backend/app/services/agent.py) sends the question and a structured summary of the calculated metrics and findings to OpenRouter. If the provider is unavailable or unconfigured, it uses local rule-based Q&A and returns a warning.
+
+Python owns the financial calculations, so dashboard metrics are reproducible from the same CSVs and the application can still answer common questions without the model. The current demo uses a fixed fictional dataset. CSV upload and live store integrations are outside its current scope.
+
+## Run locally
+
+Use Python 3.10+ and Node.js 24 with npm. The commands below are for PowerShell and assume you’re starting in the repository root.
+
+**Terminal 1 · API**
 
 ```powershell
-cd C:\Users\sujal\AfnaiProjects\StorePilot\backend
-.\.venv\Scripts\Activate.ps1
-uvicorn app.main:app --reload
+cd backend
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
 ```
 
-## Run the dashboard
-
-Open another PowerShell window:
+**Terminal 2 · Dashboard**
 
 ```powershell
-cd C:\Users\sujal\AfnaiProjects\StorePilot\frontend
-npm run dev
+cd frontend
+npm ci
+npm run dev -- --port 5173
 ```
 
-Then open `http://localhost:5173`.
+Open the [dashboard](http://127.0.0.1:5173) or the [interactive API docs](http://127.0.0.1:8000/docs).
 
-## Run checks
+### Optional OpenRouter setup
+
+From `backend`, run `Copy-Item .env.example .env`, set `OPENROUTER_API_KEY` in `.env`, and restart the API. The [example configuration](backend/.env.example) includes the primary and fallback model settings. Keep `.env` local. Git already ignores it.
+
+## Two-minute demo
+
+1. Start at the KPI cards and use the revenue trend and expense breakdown to see how sales and costs changed.
+2. Read the top insight card and look for the metric behind its recommendation.
+3. Select **Ask StorePilot**, then ask **“Why did profit fall while revenue increased?”** and compare the explanation with the dashboard figures.
+
+## Checks
 
 ```powershell
-cd C:\Users\sujal\AfnaiProjects\StorePilot\backend
-.\.venv\Scripts\python -m unittest discover -s tests -v
+# From backend/
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
 
-cd ..\frontend
+# From frontend/
 npm run check
 npm run build
 ```
-
-## Configure OpenRouter
-
-Copy `.env.example` to `.env`, then place your private token in `.env`:
-
-```env
-STOREPILOT_PROVIDER=openrouter
-STOREPILOT_MODEL=google/gemma-4-26b-a4b-it:free
-STOREPILOT_FALLBACK_MODEL=openrouter/free
-OPENROUTER_API_KEY=your_private_key
-```
-
-Never commit `.env`. The repository already ignores it.
-
-## Next milestone
-
-1. Expose each analytics function as a typed agent tool.
-2. Add a manager, analyst and verification workflow.
-3. Store investigation traces and recommendations.
-4. Add CSV upload and schema validation.
-
